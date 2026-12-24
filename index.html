@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>英検 WORD MASTER</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#0f2744',
+              light: '#1a3b63',
+              dark: '#09182b'
+            },
+            brand: {
+              blue: '#2563eb',
+              blueHover: '#1d4ed8',
+              green: '#16a34a',
+              red: '#dc2626',
+              amber: '#d97706'
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans JP", sans-serif;
+      background-color: #f8fafc;
+      color: #0f2744;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(120px) rotate(360deg); opacity: 0; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      animation: confettiFall 1.2s ease-out forwards;
+    }
+    /* Smooth progress bar */
+    .timer-bar {
+      transition: width 0.05s linear, background-color 0.2s ease;
+    }
+    /* Touch-friendly button active state */
+    .btn-touch:active {
+      transform: scale(0.98);
+    }
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar (Hidden during active quiz for focus) -->
+  <header id="app-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-navy text-white flex items-center justify-center shadow-sm group-hover:bg-brand-blue transition-colors">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="block text-lg font-extrabold tracking-tight text-navy leading-none">英検 WORD MASTER</span>
+          <span id="header-grade-badge" class="text-[11px] font-semibold text-brand-blue">英検2級 対策</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button onclick="navigateTo('home')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-navy flex items-center gap-1.5" data-nav="home">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ホーム</span>
+        </button>
+        <button onclick="navigateTo('register')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-navy flex items-center gap-1.5" data-nav="register">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">単語登録</span>
+        </button>
+        <button onclick="navigateTo('wordbook')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-navy flex items-center gap-1.5" data-nav="wordbook">
+          <i data-lucide="list" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">単語帳</span>
+        </button>
+        <button onclick="navigateTo('analytics')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-navy flex items-center gap-1.5" data-nav="analytics">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">学習記録</span>
+        </button>
+        <button onclick="navigateTo('settings')" class="nav-btn p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-navy" data-nav="settings" title="設定">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== 1. HOME SCREEN ==================== -->
+    <section id="screen-home" class="screen active space-y-6">
+      <!-- Welcome & Countdown Banner -->
+      <div class="bg-navy text-white rounded-2xl p-6 sm:p-8 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide mb-3">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+            <span id="home-grade-label">英検2級 一次試験対策</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">瞬時に意味を想起しよう</h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-1.5">5秒以内の正解を5回連続達成で「習得済み」になります。</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur rounded-2xl p-4 sm:p-5 border border-white/15 flex items-center gap-5 shrink-0">
+          <div class="text-center">
+            <span class="block text-xs text-slate-300 font-medium">試験日まで残り</span>
+            <div class="flex items-baseline justify-center gap-1 mt-0.5">
+              <span id="stat-days-left" class="text-4xl sm:text-5xl font-extrabold text-white">--</span>
+              <span class="text-sm font-bold text-slate-200">日</span>
+            </div>
+            <span id="stat-exam-date-label" class="block text-[11px] text-slate-300 mt-1">2027/01/22</span>
+          </div>
+          <div class="w-px h-14 bg-white/20"></div>
+          <div class="text-center">
+            <span class="block text-xs text-slate-300 font-medium">連続学習</span>
+            <div class="flex items-baseline justify-center gap-1 mt-0.5">
+              <span id="stat-streak-days" class="text-4xl sm:text-5xl font-extrabold text-emerald-400">0</span>
+              <span class="text-sm font-bold text-slate-200">日</span>
+            </div>
+            <span class="block text-[11px] text-slate-300 mt-1">毎日コツコツ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total & Mastery Progress -->
+        <div class="col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-bold text-slate-600 flex items-center gap-1.5">
+              <i data-lucide="award" class="w-4 h-4 text-brand-green"></i> 習得率
+            </span>
+            <span id="stat-mastery-rate" class="text-2xl font-extrabold text-brand-green">0%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="stat-mastery-bar" class="h-full bg-brand-green rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-center">
+            <div>
+              <span class="block text-xs text-slate-500 font-medium">登録単語数</span>
+              <span id="stat-total-words" class="text-xl font-extrabold text-navy">0</span>
+            </div>
+            <div>
+              <span class="block text-xs text-slate-500 font-medium">習得済み</span>
+              <span id="stat-mastered-words" class="text-xl font-extrabold text-brand-green">0</span>
+            </div>
+            <div>
+              <span class="block text-xs text-slate-500 font-medium">未習得</span>
+              <span id="stat-unmastered-words" class="text-xl font-extrabold text-brand-blue">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Answers & Accuracy -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <span class="text-sm font-bold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-blue"></i> 本日の学習
+          </span>
+          <div class="my-2">
+            <div class="flex items-baseline gap-1">
+              <span id="stat-today-count" class="text-3xl font-extrabold text-navy">0</span>
+              <span class="text-sm font-bold text-slate-500">問解答</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold pt-2 border-t border-slate-100">
+            <span class="text-slate-500">本日の正答率</span>
+            <span id="stat-today-accuracy" class="text-brand-blue font-bold">--%</span>
+          </div>
+        </div>
+
+        <!-- Avg Response Time -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <span class="text-sm font-bold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> 平均正解時間
+          </span>
+          <div class="my-2">
+            <div class="flex items-baseline gap-1">
+              <span id="stat-avg-time" class="text-3xl font-extrabold text-navy">--</span>
+              <span class="text-sm font-bold text-slate-500">秒</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-semibold pt-2 border-t border-slate-100">
+            <span class="text-slate-500">目標</span>
+            <span class="text-navy font-bold">5.00秒以内</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Menu Buttons (6 items) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <button onclick="openTestSetup('normal')" class="btn-touch group bg-brand-blue hover:bg-brand-blueHover text-white rounded-2xl p-6 text-left shadow-md transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">① テスト開始</span>
+            <span class="block text-sm text-blue-100 mt-1">通常・新規・総復習モードを選んで出題</span>
+          </div>
+        </button>
+
+        <button onclick="navigateTo('register')" class="btn-touch group bg-white hover:border-brand-blue border-2 border-slate-200 text-navy rounded-2xl p-6 text-left shadow-sm transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0 group-hover:bg-brand-blue group-hover:text-white transition-colors">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">② 単語を登録する</span>
+            <span class="block text-sm text-slate-500 mt-1">Gemini AIで意味・例文・誤答を自動生成</span>
+          </div>
+        </button>
+
+        <button onclick="openTestSetup('weak')" class="btn-touch group bg-white hover:border-brand-red border-2 border-slate-200 text-navy rounded-2xl p-6 text-left shadow-sm transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-red-50 text-brand-red flex items-center justify-center shrink-0 group-hover:bg-brand-red group-hover:text-white transition-colors">
+            <i data-lucide="flame" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">③ 苦手単語を復習する</span>
+            <span class="block text-sm text-slate-500 mt-1">不正解・時間切れが多い単語を集中的に克服</span>
+          </div>
+        </button>
+
+        <button onclick="navigateTo('wordbook')" class="btn-touch group bg-white hover:border-navy border-2 border-slate-200 text-navy rounded-2xl p-6 text-left shadow-sm transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-slate-100 text-navy flex items-center justify-center shrink-0 group-hover:bg-navy group-hover:text-white transition-colors">
+            <i data-lucide="book-a" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">④ 単語帳を見る</span>
+            <span class="block text-sm text-slate-500 mt-1">一覧表示・検索・ソート・編集・意味隠し</span>
+          </div>
+        </button>
+
+        <button onclick="navigateTo('analytics')" class="btn-touch group bg-white hover:border-brand-green border-2 border-slate-200 text-navy rounded-2xl p-6 text-left shadow-sm transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-brand-green flex items-center justify-center shrink-0 group-hover:bg-brand-green group-hover:text-white transition-colors">
+            <i data-lucide="line-chart" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">⑤ 学習記録を見る</span>
+            <span class="block text-sm text-slate-500 mt-1">推移グラフ・苦手ランキング・時間分析</span>
+          </div>
+        </button>
+
+        <button onclick="navigateTo('settings')" class="btn-touch group bg-white hover:border-navy border-2 border-slate-200 text-navy rounded-2xl p-6 text-left shadow-sm transition-all flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-navy group-hover:text-white transition-colors">
+            <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold">⑥ 設定</span>
+            <span class="block text-sm text-slate-500 mt-1">受験級・試験日変更・バックアップ・CSV</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Small Sample Words Loader (Shown only when 0 words registered) -->
+      <div id="home-sample-banner" class="hidden bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-sm text-navy font-medium">
+          まだ単語が登録されていません。まずは動作確認用にサンプル単語（5語）を追加できます。
+        </div>
+        <button onclick="addSampleWords()" class="btn-touch px-4 py-2 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-bold shrink-0">
+          お試し用サンプル単語（5語）を追加
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. REGISTER SCREEN (Prompt Copy & JSON Paste) ==================== -->
+    <section id="screen-register" class="screen space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-extrabold text-navy flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-6 h-6 text-brand-blue"></i> 新規単語登録（プロンプト＆JSON取込）
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">APIキー不要！プロンプトをGeminiにコピペして、返ってきたJSONを貼り付けるだけで安全に登録できます。</p>
+        </div>
+        <button onclick="navigateTo('home')" class="text-sm font-semibold text-slate-600 hover:text-navy flex items-center gap-1 self-start">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> ホームへ戻る
+        </button>
+      </div>
+
+      <!-- Sample Button if empty -->
+      <div id="reg-sample-banner" class="hidden bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-navy">すぐにテストを試したい場合はこちら：</span>
+        <button onclick="addSampleWords()" class="btn-touch px-3.5 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-bold">
+          お試し用サンプル単語（5語）を追加
+        </button>
+      </div>
+
+      <!-- Step 1: Input Words & Conditions -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-base font-extrabold text-navy flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-brand-blue text-white text-xs flex items-center justify-center">1</span>
+            単語と条件を入力
+          </h3>
+          <div class="flex items-center gap-2">
+            <label for="reg-grade-select" class="text-xs font-bold text-slate-600">受験級:</label>
+            <select id="reg-grade-select" onchange="syncRegGrade()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-navy bg-white">
+              <option value="3級">英検3級</option>
+              <option value="準2級">英検準2級</option>
+              <option value="準2級プラス">英検準2級プラス</option>
+              <option value="2級">英検2級</option>
+              <option value="準1級">英検準1級</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="reg-words-input" class="block text-sm font-bold text-navy mb-1.5">
+            英単語・英熟語を入力（1語でも複数語でもOK・改行またはカンマ区切り）
+          </label>
+          <textarea id="reg-words-input" rows="4" oninput="updateGeneratedPrompt()" placeholder="例：&#10;environment&#10;contribute to&#10;take advantage of&#10;responsible for, increase, in spite of"
+            class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none text-base font-medium leading-relaxed"></textarea>
+        </div>
+
+        <div>
+          <label for="reg-context-input" class="block text-sm font-bold text-navy mb-1">
+            使用されていた英文（任意・多義語の意味特定用）
+          </label>
+          <textarea id="reg-context-input" rows="2" oninput="updateGeneratedPrompt()" placeholder="例：He decided to run for president. （空欄のままでも英検頻出の意味を自動選択します）"
+            class="w-full p-3 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none text-sm"></textarea>
+        </div>
+      </div>
+
+      <!-- Step 2: Copy Prompt for Gemini -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-base font-extrabold text-navy flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-brand-blue text-white text-xs flex items-center justify-center">2</span>
+            プロンプトをコピーしてGeminiに送信
+          </h3>
+          <button onclick="copyPromptToClipboard()" class="btn-touch px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-4 h-4"></i> プロンプトをコピー
+          </button>
+        </div>
+        <textarea id="reg-prompt-output" rows="7" readonly
+          class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700 leading-relaxed outline-none"></textarea>
+      </div>
+
+      <!-- Step 3: Paste JSON from Gemini -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-base font-extrabold text-navy flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-brand-blue text-white text-xs flex items-center justify-center">3</span>
+            Geminiの回答（JSON）を貼り付けて確認
+          </h3>
+          <button onclick="parsePastedJson()" class="btn-touch px-5 py-2 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-json" class="w-4 h-4"></i> JSONを読み込む
+          </button>
+        </div>
+        <textarea id="reg-json-input" rows="6" placeholder='ここにGeminiが返したJSONを貼り付けてください（```json ... ``` で囲まれたままでもOK）'
+          class="w-full p-3.5 rounded-xl border border-slate-300 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none text-xs font-mono"></textarea>
+        <div id="reg-status-area" class="hidden rounded-xl p-4 border text-sm"></div>
+      </div>
+
+      <!-- Step 4: Review / Confirmation Area -->
+      <div id="reg-review-section" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-100 px-5 py-3.5 rounded-xl border border-slate-200">
+          <div class="font-bold text-navy flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-brand-green text-white text-xs flex items-center justify-center">4</span>
+            <span>生成結果の確認（登録対象：<span id="reg-review-count">0</span>件）</span>
+          </div>
+          <button onclick="handleBulkRegister()" class="btn-touch px-6 py-2.5 rounded-xl bg-brand-green hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i> 選択した単語を一括登録する
+          </button>
+        </div>
+
+        <div id="reg-review-list" class="space-y-4"></div>
+      </div>
+
+      <!-- Manual 1-word add (Collapsible) -->
+      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <summary class="px-6 py-4 font-bold text-sm text-navy cursor-pointer hover:bg-slate-50 flex items-center justify-between">
+          <span>＋ 手動で1語だけ追加する（JSONを使わない場合）</span>
+        </summary>
+        <div class="p-6 pt-2 border-t border-slate-100 space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="man-word" type="text" placeholder="英単語・英熟語（必須）" class="p-2.5 rounded-lg border border-slate-300 font-bold" />
+            <input id="man-meaning" type="text" placeholder="日本語の意味（必須）" class="p-2.5 rounded-lg border border-slate-300" />
+            <input id="man-pos" type="text" placeholder="品詞（例：動詞）" class="p-2.5 rounded-lg border border-slate-300" />
+            <input id="man-ipa" type="text" placeholder="発音記号（任意）" class="p-2.5 rounded-lg border border-slate-300" />
+          </div>
+          <input id="man-distractors" type="text" placeholder="誤答候補をカンマ区切りで入力（例：～に反対する, ～に依存する, ～を無視する）" class="w-full p-2.5 rounded-lg border border-slate-300" />
+          <input id="man-example" type="text" placeholder="例文（英語・任意）" class="w-full p-2.5 rounded-lg border border-slate-300" />
+          <input id="man-example-ja" type="text" placeholder="例文（日本語訳・任意）" class="w-full p-2.5 rounded-lg border border-slate-300" />
+          <input id="man-tip" type="text" placeholder="覚えるポイント（任意）" class="w-full p-2.5 rounded-lg border border-slate-300" />
+          <button onclick="addManualWord()" class="btn-touch px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-sm">
+            この単語を単語帳に追加
+          </button>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== 3. TEST SETUP MODAL / SCREEN ==================== -->
+    <section id="screen-test-setup" class="screen space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-extrabold text-navy flex items-center gap-2">
+          <i data-lucide="play-circle" class="w-6 h-6 text-brand-blue"></i> テスト設定
+        </h2>
+        <button onclick="navigateTo('home')" class="text-sm font-semibold text-slate-600 hover:text-navy flex items-center gap-1">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> ホームへ戻る
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-8">
+        <!-- Mode Selection -->
+        <div>
+          <h3 class="text-base font-bold text-navy mb-3">① 学習モードを選択</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="test-mode-group">
+            <button data-mode="normal" onclick="selectTestMode('normal')" class="mode-card p-4 rounded-xl border-2 text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-base text-navy">通常テスト</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-blue">おすすめ</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">未習得の単語から、苦手度・未出題期間を考慮して出題します。</p>
+            </button>
+            <button data-mode="weak" onclick="selectTestMode('weak')" class="mode-card p-4 rounded-xl border-2 text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-base text-navy">苦手単語集中モード</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-brand-red">克服</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">不正解や時間切れが多い未習得単語を中心に出題します。</p>
+            </button>
+            <button data-mode="new" onclick="selectTestMode('new')" class="mode-card p-4 rounded-xl border-2 text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-base text-navy">新規単語モード</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-brand-green">最新</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">最近登録した単語や、まだ出題されていない単語を優先します。</p>
+            </button>
+            <button data-mode="review" onclick="selectTestMode('review')" class="mode-card p-4 rounded-xl border-2 text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-base text-navy">総復習モード</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">全単語</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">習得済みも含めて出題します。間違えると未習得に戻ります。</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Count Selection -->
+        <div>
+          <h3 class="text-base font-bold text-navy mb-3">② 問題数を選択</h3>
+          <div class="flex flex-wrap gap-3" id="test-count-group">
+            <button data-count="10" onclick="selectTestCount(10)" class="count-btn px-5 py-3 rounded-xl border-2 font-bold text-base transition-all">10問</button>
+            <button data-count="20" onclick="selectTestCount(20)" class="count-btn px-5 py-3 rounded-xl border-2 font-bold text-base transition-all">20問</button>
+            <button data-count="30" onclick="selectTestCount(30)" class="count-btn px-5 py-3 rounded-xl border-2 font-bold text-base transition-all">30問</button>
+            <button data-count="50" onclick="selectTestCount(50)" class="count-btn px-5 py-3 rounded-xl border-2 font-bold text-base transition-all">50問</button>
+            <button data-count="0" onclick="selectTestCount(0)" class="count-btn px-5 py-3 rounded-xl border-2 font-bold text-base transition-all">無制限</button>
+          </div>
+        </div>
+
+        <!-- Start Button -->
+        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div id="test-setup-info" class="text-sm font-medium text-slate-600">対象単語数を確認中...</div>
+          <button onclick="startQuizSession()" class="btn-touch w-full sm:w-auto px-10 py-4 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="play" class="w-5 h-5 fill-current"></i> テストをスタート！
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. QUIZ SCREEN (Focused 1-question UI) ==================== -->
+    <section id="screen-quiz" class="screen max-w-3xl mx-auto space-y-5 py-2">
+      <!-- Top Bar: Exit, Question Number, Streak, Timer -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="endQuizSession()" class="text-xs sm:text-sm font-bold text-slate-500 hover:text-navy flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100">
+            <i data-lucide="x" class="w-4 h-4"></i> 途中終了
+          </button>
+
+          <div class="text-sm sm:text-base font-extrabold text-navy">
+            第 <span id="quiz-q-num">1</span> 問 <span id="quiz-q-total" class="text-slate-400 font-semibold">/ 10</span>
+          </div>
+
+          <!-- 5-stage consecutive streak indicator -->
+          <div class="flex items-center gap-1.5" title="連続正解回数（5回で習得済み）">
+            <span id="quiz-streak-dots" class="flex items-center gap-1"></span>
+          </div>
+        </div>
+
+        <!-- Timer Display & Bar -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-slate-500">残り時間</span>
+            <span id="quiz-timer-text" class="text-base font-extrabold text-navy tabular-nums">5.0秒</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="quiz-timer-bar" class="timer-bar h-full bg-brand-blue rounded-full" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="relative bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-md text-center space-y-3 overflow-hidden">
+        <!-- Mastery Celebration Overlay -->
+        <div id="quiz-mastery-overlay" class="hidden absolute inset-0 bg-emerald-600/95 text-white z-20 flex flex-col items-center justify-center p-6 animate-pop-in">
+          <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+          <i data-lucide="trophy" class="w-16 h-16 text-amber-300 mb-2"></i>
+          <h3 class="text-3xl font-extrabold tracking-tight">習得完了！</h3>
+          <p id="quiz-mastery-word" class="text-xl font-bold mt-1 text-emerald-100"></p>
+          <p class="text-sm font-medium mt-2">5回連続で5秒以内正解を達成しました！</p>
+        </div>
+
+        <span id="quiz-pos-badge" class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">動詞</span>
+        <div id="quiz-word-text" class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-navy tracking-tight break-words py-2">
+          contribute to
+        </div>
+        <div id="quiz-word-ipa" class="text-sm text-slate-400 font-medium"></div>
+        <div id="quiz-context-hint" class="hidden mt-3 text-sm sm:text-base text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200 text-left"></div>
+      </div>
+
+      <!-- 4 Choices + "I don't know" Button -->
+      <div id="quiz-choices-area" class="space-y-3">
+        <div id="quiz-choices-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Buttons injected by JS -->
+        </div>
+        <button id="btn-quiz-idk" onclick="handleAnswer(-1)" class="btn-touch w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-base border border-slate-200 transition-colors">
+          わからない
+        </button>
+      </div>
+
+      <!-- Feedback Panel (Shown after answering) -->
+      <div id="quiz-feedback-area" class="hidden rounded-2xl p-6 border-2 shadow-sm space-y-4 animate-pop-in">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 5. QUIZ SUMMARY SCREEN ==================== -->
+    <section id="screen-quiz-summary" class="screen max-w-2xl mx-auto py-8 space-y-6">
+      <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-md text-center space-y-6">
+        <div class="w-16 h-16 rounded-2xl bg-blue-50 text-brand-blue mx-auto flex items-center justify-center">
+          <i data-lucide="flag" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">テスト終了！</h2>
+          <p class="text-slate-500 text-sm mt-1">今回の学習結果が保存されました。</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 pt-2">
+          <div class="bg-slate-50 rounded-2xl p-4">
+            <span class="block text-xs font-bold text-slate-500">解答数</span>
+            <span id="sum-total" class="text-2xl sm:text-3xl font-extrabold text-navy">0</span>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-4">
+            <span class="block text-xs font-bold text-emerald-700">正答率</span>
+            <span id="sum-accuracy" class="text-2xl sm:text-3xl font-extrabold text-brand-green">0%</span>
+          </div>
+          <div class="bg-blue-50 rounded-2xl p-4">
+            <span class="block text-xs font-bold text-blue-700">平均時間</span>
+            <span id="sum-avg-time" class="text-2xl sm:text-3xl font-extrabold text-brand-blue">--秒</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+          <button onclick="openTestSetup(state.quiz.mode)" class="btn-touch flex-1 py-3.5 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white font-bold text-base shadow-sm">
+            もう一度挑戦する
+          </button>
+          <button onclick="navigateTo('home')" class="btn-touch flex-1 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy font-bold text-base">
+            ホームへ戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. WORDBOOK SCREEN ==================== -->
+    <section id="screen-wordbook" class="screen space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-navy flex items-center gap-2">
+            <i data-lucide="book-a" class="w-6 h-6 text-navy"></i> 単語帳
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5">登録済み全単語の管理・検索・編集・問題再生成ができます。</p>
+        </div>
+        <button onclick="navigateTo('register')" class="btn-touch px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white font-bold text-sm flex items-center gap-1.5 self-start">
+          <i data-lucide="plus" class="w-4 h-4"></i> 単語を追加
+        </button>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="wb-search" type="text" oninput="renderWordbook()" placeholder="英単語・日本語訳で検索..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-blue outline-none text-sm" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="wb-filter" onchange="renderWordbook()" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy bg-white">
+            <option value="all">すべて表示</option>
+            <option value="unmastered">未習得のみ</option>
+            <option value="mastered">習得済みのみ</option>
+          </select>
+
+          <select id="wb-sort" onchange="renderWordbook()" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy bg-white">
+            <option value="createdDesc">登録日（新しい順）</option>
+            <option value="createdAsc">登録日（古い順）</option>
+            <option value="alphaAsc">アルファベット順</option>
+            <option value="accAsc">正答率が低い順</option>
+            <option value="timeDesc">回答時間が長い順</option>
+          </select>
+
+          <button id="wb-toggle-meaning" onclick="toggleHideMeanings()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="eye-off" class="w-4 h-4"></i> <span>意味を隠す</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Word List -->
+      <div id="wb-count-label" class="text-xs font-bold text-slate-500 px-1">0件表示</div>
+      <div id="wb-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== 7. ANALYTICS SCREEN ==================== -->
+    <section id="screen-analytics" class="screen space-y-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-navy flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-6 h-6 text-brand-green"></i> 学習記録・分析
+        </h2>
+        <p class="text-sm text-slate-500 mt-1">学習の積み重ねや、苦手な単語・時間のかかる単語を確認できます。</p>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-navy mb-3">日別の解答数と習得単語数（直近14日）</h3>
+          <div class="h-60"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-navy mb-3">正答率・平均正解時間の推移（直近14日）</h3>
+          <div class="h-60"><canvas id="chart-performance"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-navy mb-3">累計習得単語数の推移</h3>
+          <div class="h-60"><canvas id="chart-cumulative"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-navy mb-3">連続正解回数ごとの単語数分布</h3>
+          <div class="h-60"><canvas id="chart-streak-dist"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Rankings -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base font-bold text-navy flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-brand-red"></i> 間違えやすい単語ランキング
+          </h3>
+          <div id="rank-mistakes" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base font-bold text-navy flex items-center gap-2">
+            <i data-lucide="clock" class="w-5 h-5 text-amber-500"></i> 正解できるが回答に時間がかかる単語
+          </h3>
+          <div id="rank-slow" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. SETTINGS SCREEN ==================== -->
+    <section id="screen-settings" class="screen max-w-3xl mx-auto space-y-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-navy flex items-center gap-2">
+          <i data-lucide="settings" class="w-6 h-6 text-navy"></i> 設定・データ管理
+        </h2>
+      </div>
+
+      <!-- Exam Settings -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <h3 class="text-base font-bold text-navy border-b border-slate-100 pb-2">受験設定</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="set-grade" class="block text-sm font-bold text-slate-700 mb-1.5">受験級</label>
+            <select id="set-grade" onchange="saveSettings()" class="w-full p-3 rounded-xl border border-slate-300 text-sm font-bold text-navy bg-white">
+              <option value="3級">英検3級</option>
+              <option value="準2級">英検準2級</option>
+              <option value="準2級プラス">英検準2級プラス</option>
+              <option value="2級">英検2級</option>
+              <option value="準1級">英検準1級</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-exam-date" class="block text-sm font-bold text-slate-700 mb-1.5">試験日（初期値：2027年1月22日）</label>
+            <input id="set-exam-date" type="date" onchange="saveSettings()" class="w-full p-3 rounded-xl border border-slate-300 text-sm font-bold text-navy bg-white" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Restore (JSON) -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-base font-bold text-navy border-b border-slate-100 pb-2">学習データのバックアップ・復元（JSON）</h3>
+        <p class="text-xs text-slate-500">単語・生成済み問題・連続正解回数・習得状況・学習履歴をすべてJSON形式で保存・復元できます。</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="exportJsonBackup()" class="btn-touch px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> JSONバックアップ出力
+          </button>
+          <label class="btn-touch px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy font-bold text-sm flex items-center gap-2 cursor-pointer border border-slate-300">
+            <i data-lucide="upload" class="w-4 h-4"></i> バックアップから復元
+            <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- CSV Export & Import -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-base font-bold text-navy border-b border-slate-100 pb-2">単語一覧のCSV入出力</h3>
+        <p class="text-xs text-slate-500">登録済み単語のCSV出力、または1列目が英単語のCSVファイルからの一括取り込みができます。</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="exportCsvWords()" class="btn-touch px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueHover text-white font-bold text-sm flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> CSV出力
+          </button>
+          <label class="btn-touch px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy font-bold text-sm flex items-center gap-2 cursor-pointer border border-slate-300">
+            <i data-lucide="file-up" class="w-4 h-4"></i> CSVから一括登録画面へ送る
+            <input type="file" accept=".csv,.txt" onchange="importCsvWords(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Danger Zone: Reset All Data -->
+      <div class="bg-white rounded-2xl p-6 border border-red-200 shadow-sm space-y-3">
+        <h3 class="text-base font-bold text-brand-red border-b border-red-100 pb-2">全データ初期化</h3>
+        <p class="text-xs text-slate-600">ブラウザに保存されているすべての単語・学習記録・設定を削除して初期状態に戻します。この操作は取り消せません。</p>
+        <button onclick="confirmResetAllData()" class="btn-touch px-5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-brand-red border border-red-200 font-bold text-sm flex items-center gap-2">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> 全データを初期化する
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Word Modal -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-navy">単語を編集</h3>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input type="hidden" id="edit-id" />
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">英単語・英熟語</label>
+          <input id="edit-word" type="text" class="w-full p-2.5 rounded-lg border border-slate-300 font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">日本語の意味（正解）</label>
+          <input id="edit-meaning" type="text" class="w-full p-2.5 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">品詞</label>
+          <input id="edit-pos" type="text" class="w-full p-2.5 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">例文（英語）</label>
+          <textarea id="edit-example-en" rows="2" class="w-full p-2.5 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">例文（日本語訳）</label>
+          <textarea id="edit-example-ja" rows="2" class="w-full p-2.5 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">覚える際のポイント</label>
+          <textarea id="edit-tip" rows="2" class="w-full p-2.5 rounded-lg border border-slate-300"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">キャンセル</button>
+        <button onclick="saveEditedWord()" class="px-5 py-2 rounded-xl bg-brand-blue text-white font-bold text-sm">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (no window.confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="text-lg font-extrabold text-navy">確認</h3>
+      <p id="confirm-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="resolveConfirm(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">キャンセル</button>
+        <button id="confirm-ok-btn" onclick="resolveConfirm(true)" class="px-5 py-2 rounded-xl bg-brand-red hover:bg-red-700 text-white font-bold text-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-content" class="px-5 py-3 rounded-xl shadow-lg text-sm font-bold text-white bg-navy"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS & STATE
+     *************************************************************************/
+    const DB_NAME = 'EikenWordMasterDB';
+    const DB_VERSION = 1;
+    const TIME_LIMIT_MS = 5000;
+    const MASTERY_STREAK = 5;
+
+    const state = {
+      words: [],
+      logs: [], // { id, wordId, date, isCorrect, isTimeout, responseMs, mode }
+      dailyStats: {}, // { 'YYYY-MM-DD': { answered, correct, totalCorrectMs, masteredToday } }
+      settings: {
+        grade: '2級',
+        examDate: '2027-01-22'
+      },
+      pendingRegItems: [],
+      hideMeanings: false,
+      quiz: {
+        mode: 'normal',
+        maxCount: 10, // 0 = unlimited
+        currentIndex: 0,
+        answeredInSession: 0,
+        correctInSession: 0,
+        totalCorrectMsInSession: 0,
+        recentWordIds: [], // Track last 10+ words to prevent repeats
+        currentWord: null,
+        choices: [],
+        correctChoiceIndex: -1,
+        questionShownAt: 0,
+        timerRafId: null,
+        isAnswered: false,
+        autoNextTimeoutId: null
+      },
+      charts: {}
+    };
+
+    let db = null;
+    let confirmCallback = null;
+
+    /*************************************************************************
+     * 2. INDEXED DB HELPERS
+     *************************************************************************/
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('words')) {
+            database.createObjectStore('words', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('logs')) {
+            database.createObjectStore('logs', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('meta')) {
+            database.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadAllData() {
+      state.words = await dbGetAll('words');
+      state.logs = await dbGetAll('logs');
+      const savedSettings = await dbGet('meta', 'settings');
+      if (savedSettings && savedSettings.value) {
+        state.settings = { ...state.settings, ...savedSettings.value };
+      }
+      const savedDaily = await dbGet('meta', 'dailyStats');
+      if (savedDaily && savedDaily.value) {
+        state.dailyStats = savedDaily.value;
+      }
+
+      // Apply settings to UI
+      document.getElementById('set-grade').value = state.settings.grade;
+      document.getElementById('set-exam-date').value = state.settings.examDate;
+      document.getElementById('reg-grade-select').value = state.settings.grade;
+      updateGradeLabels();
+      updateGeneratedPrompt();
+    }
+
+    /*************************************************************************
+     * 3. UTILITIES & UI HELPERS
+     *************************************************************************/
+    function generateId() {
+      return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeWord(str) {
+      return (str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    function showToast(msg, type = 'navy') {
+      const toast = document.getElementById('toast');
+      const content = document.getElementById('toast-content');
+      content.textContent = msg;
+      content.className = 'px-5 py-3 rounded-xl shadow-lg text-sm font-bold text-white ' +
+        (type === 'success' ? 'bg-brand-green' : type === 'error' ? 'bg-brand-red' : 'bg-navy');
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function showConfirm(title, message, onResult) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onResult;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function resolveConfirm(result) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (confirmCallback) {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        cb(result);
+      }
+    }
+
+    function updateGradeLabels() {
+      document.getElementById('header-grade-badge').textContent = `英検${state.settings.grade} 対策`;
+      document.getElementById('home-grade-label').textContent = `英検${state.settings.grade} 一次試験対策`;
+      document.querySelectorAll('.current-grade-text').forEach(el => {
+        el.textContent = `英検${state.settings.grade}`;
+      });
+    }
+
+    function navigateTo(screenId) {
+      // Stop any running timers if leaving quiz
+      if (screenId !== 'quiz') {
+        cancelQuizTimers();
+      }
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + screenId).classList.add('active');
+
+      // Hide header during active quiz for focus
+      document.getElementById('app-header').style.display = (screenId === 'quiz') ? 'none' : 'block';
+
+      // Highlight nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === screenId) {
+          btn.classList.add('bg-blue-50', 'text-brand-blue');
+        } else {
+          btn.classList.remove('bg-blue-50', 'text-brand-blue');
+        }
+      });
+
+      if (screenId === 'home') renderHome();
+      if (screenId === 'register') {
+        document.getElementById('reg-grade-select').value = state.settings.grade;
+        updateGeneratedPrompt();
+        const showSample = state.words.length === 0;
+        document.getElementById('reg-sample-banner').classList.toggle('hidden', !showSample);
+      }
+      if (screenId === 'wordbook') renderWordbook();
+      if (screenId === 'analytics') renderAnalytics();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      lucide.createIcons();
+    }
+
+    /*************************************************************************
+     * 4. HOME DASHBOARD
+     *************************************************************************/
+    function calculateStreakDays() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const stat = state.dailyStats[key];
+        if (stat && stat.answered > 0) {
+          streak++;
+        } else if (i === 0) {
+          continue; // Today hasn't started yet; check yesterday
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderHome() {
+      const total = state.words.length;
+      const mastered = state.words.filter(w => w.mastered).length;
+      const unmastered = total - mastered;
+      const masteryRate = total > 0 ? Math.round((mastered / total) * 100) : 0;
+
+      document.getElementById('stat-total-words').textContent = total;
+      document.getElementById('stat-mastered-words').textContent = mastered;
+      document.getElementById('stat-unmastered-words').textContent = unmastered;
+      document.getElementById('stat-mastery-rate').textContent = masteryRate + '%';
+      document.getElementById('stat-mastery-bar').style.width = masteryRate + '%';
+
+      const todayStat = state.dailyStats[getTodayKey()] || { answered: 0, correct: 0, totalCorrectMs: 0 };
+      document.getElementById('stat-today-count').textContent = todayStat.answered;
+      document.getElementById('stat-today-accuracy').textContent = todayStat.answered > 0
+        ? Math.round((todayStat.correct / todayStat.answered) * 100) + '%' : '--%';
+
+      // Overall avg correct response time
+      let totalCorrectCount = 0;
+      let totalCorrectMs = 0;
+      state.words.forEach(w => {
+        totalCorrectCount += (w.correctCount || 0);
+        totalCorrectMs += (w.totalCorrectMs || 0);
+      });
+      document.getElementById('stat-avg-time').textContent = totalCorrectCount > 0
+        ? (totalCorrectMs / totalCorrectCount / 1000).toFixed(2) : '--';
+
+      document.getElementById('stat-streak-days').textContent = calculateStreakDays();
+
+      // Days left until exam
+      const examDateStr = state.settings.examDate || '2027-01-22';
+      const examDate = new Date(examDateStr + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil((examDate - now) / (1000 * 60 * 60 * 24));
+      document.getElementById('stat-days-left').textContent = diffDays >= 0 ? diffDays : 0;
+      document.getElementById('stat-exam-date-label').textContent = examDateStr.replace(/-/g, '/');
+
+      document.getElementById('home-sample-banner').classList.toggle('hidden', total > 0);
+    }
+
+    /*************************************************************************
+     * 5. PROMPT GENERATION, JSON IMPORT & MANUAL REGISTRATION
+     *************************************************************************/
+    function syncRegGrade() {
+      state.settings.grade = document.getElementById('reg-grade-select').value;
+      document.getElementById('set-grade').value = state.settings.grade;
+      dbPut('meta', { key: 'settings', value: state.settings });
+      updateGradeLabels();
+      updateGeneratedPrompt();
+    }
+
+    function updateGeneratedPrompt() {
+      const grade = document.getElementById('reg-grade-select')?.value || state.settings.grade;
+      const rawInput = document.getElementById('reg-words-input')?.value || '';
+      const contextInput = document.getElementById('reg-context-input')?.value.trim() || '';
+
+      const words = rawInput
+        .split(/[\n,]+/)
+        .map(w => w.trim().replace(/\s+/g, ' '))
+        .filter(w => w.length > 0);
+
+      const wordBlock = words.length > 0 ? words.join('\n') : '（ここに英単語・英熟語を入力）';
+
+      const prompt = `あなたは英検${grade}一次試験の指導専門家です。
+以下の英単語・英熟語について、日本の高校生が英語→日本語の四択問題で瞬時に意味を想起できる学習データを、JSON配列形式のみで出力してください。
+
+【対象受験級】英検${grade}
+【対象語句】
+${wordBlock}
+${contextInput ? `\n【使用されていた英文（多義語はこの文脈の意味を最優先）】\n${contextInput}\n` : ''}
+【厳守ルール】
+- 余計な説明文は書かず、JSON配列のみを出力すること。
+- 多義語は、英文がある場合はその文脈の意味を優先し、ない場合は英検${grade}で最も出題されやすい代表的な意味を1つ選ぶ。
+- correct（四択の正解）はmeaningと同じ簡潔な日本語訳にする。
+- distractors（誤答候補）は必ず6個以上作成し、正解とできるだけ同じ品詞・自然な日本語の長さにする。
+- 正解の類義語や別の正しい訳を誤答に含めない。明らかに不自然な選択肢は使わない。
+- exampleは英検${grade}レベルの短く自然な英文、exampleJaはその日本語訳、tipは覚える際のポイント（簡潔に）。
+
+【出力JSONスキーマ】
+[{"word":"","meaning":"","pos":"","pronunciation":"","example":"","exampleJa":"","correct":"","distractors":["","","","","",""],"tip":""}]`;
+
+      const outEl = document.getElementById('reg-prompt-output');
+      if (outEl) outEl.value = prompt;
+    }
+
+    function copyPromptToClipboard() {
+      const outEl = document.getElementById('reg-prompt-output');
+      outEl.select();
+      try {
+        document.execCommand('copy');
+        showToast('プロンプトをコピーしました！Geminiに貼り付けて送信してください。', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください。', 'error');
+      }
+    }
+
+    function parsePastedJson() {
+      const raw = document.getElementById('reg-json-input').value.trim();
+      const statusArea = document.getElementById('reg-status-area');
+      if (!raw) {
+        showToast('Geminiの回答（JSON）を貼り付けてください。', 'error');
+        return;
+      }
+
+      // Strip markdown code fences (```json ... ```)
+      let cleaned = raw
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed)) {
+          if (parsed && typeof parsed === 'object') {
+            parsed = [parsed];
+          } else {
+            throw new Error('JSON配列（[ ... ]）の形式である必要があります。');
+          }
+        }
+      } catch (err) {
+        statusArea.className = 'rounded-xl p-4 border border-red-200 bg-red-50 text-brand-red text-sm font-bold';
+        statusArea.textContent = `JSONの解析に失敗しました：${err.message}。入力内容は保持されています。括弧やカンマの欠けがないか確認してください。`;
+        statusArea.classList.remove('hidden');
+        return;
+      }
+
+      const existingNorms = new Set(state.words.map(w => normalizeWord(w.word)));
+      const contextInput = document.getElementById('reg-context-input').value.trim();
+      const errors = [];
+
+      const items = parsed.map((item, idx) => {
+        const word = String(item.word || '').trim();
+        const meaning = String(item.meaning || item.correct || '').trim();
+        const cleanCorrect = String(item.correct || meaning).trim();
+
+        const uniqueDistractors = [];
+        const seen = new Set([normalizeWord(cleanCorrect)]);
+        for (const d of (Array.isArray(item.distractors) ? item.distractors : [])) {
+          const cd = String(d || '').trim();
+          const nd = normalizeWord(cd);
+          if (cd && !seen.has(nd)) {
+            seen.add(nd);
+            uniqueDistractors.push(cd);
+          }
+        }
+
+        if (!word || !meaning) {
+          errors.push(`${idx + 1}件目：wordまたはmeaningが空です。`);
+        }
+        if (uniqueDistractors.length < 3) {
+          errors.push(`「${word || (idx + 1) + '件目'}」：誤答候補が3個未満です（現在${uniqueDistractors.length}個）。`);
+        }
+
+        const isDuplicate = existingNorms.has(normalizeWord(word));
+        return {
+          tempId: generateId(),
+          word,
+          context: parsed.length === 1 ? contextInput : '',
+          meaning,
+          pos: String(item.pos || '').trim(),
+          ipa: String(item.pronunciation || item.ipa || '').trim(),
+          exampleEn: String(item.example || item.exampleEn || '').trim(),
+          exampleJa: String(item.exampleJa || '').trim(),
+          correctAnswer: cleanCorrect,
+          distractors: uniqueDistractors,
+          memoryTip: String(item.tip || item.memoryTip || '').trim(),
+          excluded: !word || !meaning,
+          isDuplicate,
+          duplicateMode: isDuplicate ? 'skip' : 'add'
+        };
+      });
+
+      if (errors.length > 0) {
+        statusArea.className = 'rounded-xl p-4 border border-amber-200 bg-amber-50 text-amber-800 text-xs font-bold space-y-1';
+        statusArea.innerHTML = `<div>⚠️ 一部のデータに注意があります：</div>` + errors.map(e => `<div>・${escapeHtml(e)}</div>`).join('');
+        statusArea.classList.remove('hidden');
+      } else {
+        statusArea.className = 'rounded-xl p-4 border border-emerald-200 bg-emerald-50 text-brand-green text-sm font-bold flex items-center gap-2';
+        statusArea.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i> ${items.length}件のデータを読み込みました！下の確認一覧で内容を確認して登録してください。`;
+        statusArea.classList.remove('hidden');
+      }
+
+      state.pendingRegItems = items;
+      renderRegReviewList();
+      lucide.createIcons();
+    }
+
+    function renderRegReviewList() {
+      const section = document.getElementById('reg-review-section');
+      const list = document.getElementById('reg-review-list');
+      if (state.pendingRegItems.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const activeCount = state.pendingRegItems.filter(i => !i.excluded && (!i.isDuplicate || i.duplicateMode === 'add')).length;
+      document.getElementById('reg-review-count').textContent = activeCount;
+
+      list.innerHTML = state.pendingRegItems.map((item, idx) => `
+        <div class="bg-white rounded-2xl p-5 border-2 ${item.excluded ? 'border-slate-200 opacity-50' : item.isDuplicate ? 'border-amber-300' : 'border-slate-200'} shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-xl font-extrabold text-navy">${escapeHtml(item.word)}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(item.pos)}</span>
+              <span class="text-xs text-slate-400">${escapeHtml(item.ipa)}</span>
+              ${item.isDuplicate ? `<span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">重複あり</span>` : ''}
+              ${item.distractors.length < 6 ? `<span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">誤答${item.distractors.length}個</span>` : `<span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-brand-green">誤答${item.distractors.length}個 OK</span>`}
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleExcludePending(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                ${item.excluded ? '登録対象に戻す' : '除外する'}
+              </button>
+            </div>
+          </div>
+
+          ${item.isDuplicate ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-amber-800">⚠️ すでに単語帳に登録されています（既存の記録はリセットされません）</span>
+              <select onchange="setDuplicateMode(${idx}, this.value)" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-white font-bold text-navy">
+                <option value="skip" ${item.duplicateMode === 'skip' ? 'selected' : ''}>スキップする</option>
+                <option value="add" ${item.duplicateMode === 'add' ? 'selected' : ''}>別の語義として追加する</option>
+              </select>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">日本語の意味（編集可）</label>
+              <input type="text" value="${escapeHtml(item.meaning)}" oninput="updatePendingMeaning(${idx}, this.value)"
+                class="w-full p-2.5 rounded-lg border border-slate-300 focus:border-brand-blue outline-none font-bold text-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">覚える際のポイント（編集可）</label>
+              <input type="text" value="${escapeHtml(item.memoryTip)}" oninput="updatePendingTip(${idx}, this.value)"
+                class="w-full p-2.5 rounded-lg border border-slate-300 focus:border-brand-blue outline-none text-slate-700 text-xs" />
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 space-y-1">
+            <div><strong>例文:</strong> ${escapeHtml(item.exampleEn)}</div>
+            <div><strong>和訳:</strong> ${escapeHtml(item.exampleJa)}</div>
+            <div><strong>誤答候補:</strong> ${item.distractors.map(d => escapeHtml(d)).join(' / ')}</div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updatePendingMeaning(idx, val) {
+      state.pendingRegItems[idx].meaning = val;
+      state.pendingRegItems[idx].correctAnswer = val;
+    }
+
+    function updatePendingTip(idx, val) {
+      state.pendingRegItems[idx].memoryTip = val;
+    }
+
+    function toggleExcludePending(idx) {
+      state.pendingRegItems[idx].excluded = !state.pendingRegItems[idx].excluded;
+      renderRegReviewList();
+    }
+
+    function setDuplicateMode(idx, mode) {
+      state.pendingRegItems[idx].duplicateMode = mode;
+      renderRegReviewList();
+    }
+
+    async function handleBulkRegister() {
+      const toAdd = state.pendingRegItems.filter(i => !i.excluded && (!i.isDuplicate || i.duplicateMode === 'add'));
+      if (toAdd.length === 0) {
+        showToast('登録対象の単語がありません。', 'error');
+        return;
+      }
+
+      const now = Date.now();
+      for (const item of toAdd) {
+        const record = {
+          id: generateId(),
+          word: item.word,
+          context: item.context || '',
+          meaning: item.meaning.trim(),
+          pos: item.pos,
+          ipa: item.ipa,
+          exampleEn: item.exampleEn,
+          exampleJa: item.exampleJa,
+          correctAnswer: item.meaning.trim(),
+          distractors: item.distractors,
+          memoryTip: item.memoryTip,
+          createdAt: now,
+          streak: 0,
+          mastered: false,
+          totalAttempts: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          timeoutCount: 0,
+          totalCorrectMs: 0,
+          lastStudiedAt: 0
+        };
+        await dbPut('words', record);
+        state.words.push(record);
+      }
+
+      state.pendingRegItems = [];
+      document.getElementById('reg-words-input').value = '';
+      document.getElementById('reg-context-input').value = '';
+      document.getElementById('reg-json-input').value = '';
+      document.getElementById('reg-status-area').classList.add('hidden');
+      renderRegReviewList();
+      updateGeneratedPrompt();
+      showToast(`${toAdd.length}件の単語を登録しました！`, 'success');
+      navigateTo('home');
+    }
+
+    async function addManualWord() {
+      const word = document.getElementById('man-word').value.trim();
+      const meaning = document.getElementById('man-meaning').value.trim();
+      if (!word || !meaning) {
+        showToast('英単語と日本語の意味は必須です。', 'error');
+        return;
+      }
+      const distractors = document.getElementById('man-distractors').value
+        .split(/[,、]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const record = {
+        id: generateId(),
+        word,
+        context: '',
+        meaning,
+        pos: document.getElementById('man-pos').value.trim(),
+        ipa: document.getElementById('man-ipa').value.trim(),
+        exampleEn: document.getElementById('man-example').value.trim(),
+        exampleJa: document.getElementById('man-example-ja').value.trim(),
+        correctAnswer: meaning,
+        distractors,
+        memoryTip: document.getElementById('man-tip').value.trim(),
+        createdAt: Date.now(),
+        streak: 0,
+        mastered: false,
+        totalAttempts: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        timeoutCount: 0,
+        totalCorrectMs: 0,
+        lastStudiedAt: 0
+      };
+      await dbPut('words', record);
+      state.words.push(record);
+      ['man-word', 'man-meaning', 'man-pos', 'man-ipa', 'man-distractors', 'man-example', 'man-example-ja', 'man-tip'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      showToast(`「${word}」を単語帳に追加しました！`, 'success');
+      renderHome();
+    }
+
+    async function addSampleWords() {
+      const samples = [
+        {
+          word: 'contribute to', pos: '熟語', ipa: '/kənˈtrɪbjuːt tuː/',
+          meaning: '～に貢献する',
+          exampleEn: 'Volunteers contribute to our community.',
+          exampleJa: 'ボランティアたちは私たちの地域社会に貢献している。',
+          distractors: ['～に反対する', '～に依存する', '～を無視する', '～に参加する', '～を延期する', '～に耐える'],
+          memoryTip: 'con(共に)＋tribute(与える) → 力を出し合って貢献するイメージ。'
+        },
+        {
+          word: 'accomplish', pos: '動詞', ipa: '/əˈkɑːmplɪʃ/',
+          meaning: '達成する',
+          exampleEn: 'She worked hard to accomplish her goal.',
+          exampleJa: '彼女は目標を達成するために一生懸命努力した。',
+          distractors: ['延期する', '禁止する', '比較する', '説明する', '無視する', '減少させる'],
+          memoryTip: 'ac＋complete(完了)の仲間。目標をやり遂げること。'
+        },
+        {
+          word: 'essential', pos: '形容詞', ipa: '/ɪˈsenʃl/',
+          meaning: '不可欠な',
+          exampleEn: 'Water is essential for all living things.',
+          exampleJa: '水はすべての生き物にとって不可欠だ。',
+          distractors: ['一時的な', '一般的な', '危険な', '便利な', '複雑な', '個人的な'],
+          memoryTip: 'essence(本質)から。本質的に絶対必要なこと。'
+        },
+        {
+          word: 'prevent', pos: '動詞', ipa: '/prɪˈvent/',
+          meaning: '防ぐ',
+          exampleEn: 'Washing hands helps prevent illness.',
+          exampleJa: '手洗いは病気を防ぐのに役立つ。',
+          distractors: ['拡大する', '強調する', '決定する', '参加する', '維持する', '発見する'],
+          memoryTip: 'pre(前もって)＋vent(来る) → 起きる前に先回りして防ぐ。'
+        },
+        {
+          word: 'approximately', pos: '副詞', ipa: '/əˈprɑːksɪmətli/',
+          meaning: 'おおよそ',
+          exampleEn: 'The trip takes approximately two hours.',
+          exampleJa: 'その移動はおおよそ2時間かかる。',
+          distractors: ['すぐに', '徐々に', '永久に', '頻繁に', '間違いなく', '適切に'],
+          memoryTip: 'aboutよりフォーマルな英検頻出の副詞。'
+        }
+      ];
+
+      const now = Date.now();
+      for (const s of samples) {
+        const record = {
+          id: generateId(),
+          word: s.word, context: '', meaning: s.meaning, pos: s.pos, ipa: s.ipa,
+          exampleEn: s.exampleEn, exampleJa: s.exampleJa, correctAnswer: s.meaning,
+          distractors: s.distractors, memoryTip: s.memoryTip,
+          createdAt: now, streak: 0, mastered: false,
+          totalAttempts: 0, correctCount: 0, wrongCount: 0, timeoutCount: 0, totalCorrectMs: 0, lastStudiedAt: 0
+        };
+        await dbPut('words', record);
+        state.words.push(record);
+      }
+      document.getElementById('home-sample-banner').classList.add('hidden');
+      document.getElementById('reg-sample-banner').classList.add('hidden');
+      showToast('お試し用サンプル単語を5語追加しました！', 'success');
+      renderHome();
+    }
+
+    /*************************************************************************
+     * 5. GEMINI API INTEGRATION (Word & Question Generation)
+     *************************************************************************/
+    async function callGeminiWithRetry(payload, maxRetries = 3) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+      let lastError = null;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Geminiからの応答が空でした。');
+          return JSON.parse(text);
+        } catch (err) {
+          lastError = err;
+          if (attempt < maxRetries - 1) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+          }
+        }
+      }
+      throw lastError;
+    }
+
+    async function generateWordDataFromGemini(entries) {
+      const grade = state.settings.grade;
+      const prompt = `あなたは英検（${grade}）対策のプロ講師です。以下の英単語・英熟語リストについて、日本の高校生が四択問題で瞬時に意味を想起できる学習データを生成してください。
+
+対象受験級: 英検${grade}
+単語リスト:
+${entries.map((e, i) => `${i + 1}. "${e.word}"${e.context ? ` （使用文脈: ${e.context}）` : ''}`).join('\n')}
+
+【厳守ルール】
+- 使用文脈が与えられている多義語は、その文脈での意味を最優先する。
+- 文脈がない場合は、英検${grade}で最も出題されやすい代表的な意味を1つ選ぶ。
+- distractors（誤答候補）は必ず6個以上作成する。
+- 誤答候補は正解とできるだけ同じ品詞にし、日本語の長さも近くする。
+- 正解の類義語や別の正しい訳を誤答に含めない。
+- 明らかに不自然な選択肢は入れない。
+- exampleEnは英検${grade}レベルの短く自然な例文にし、exampleJaはその自然な日本語訳にする。
+- memoryTipは語源・イメージ・前置詞のコツなど簡潔で覚えやすいポイントを書く。`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                word: { type: 'STRING' },
+                meaning: { type: 'STRING' },
+                pos: { type: 'STRING' },
+                ipa: { type: 'STRING' },
+                exampleEn: { type: 'STRING' },
+                exampleJa: { type: 'STRING' },
+                correctAnswer: { type: 'STRING' },
+                distractors: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' }
+                },
+                memoryTip: { type: 'STRING' }
+              },
+              required: ['word', 'meaning', 'pos', 'ipa', 'exampleEn', 'exampleJa', 'correctAnswer', 'distractors', 'memoryTip']
+            }
+          }
+        }
+      };
+
+      const rawList = await callGeminiWithRetry(payload);
+      if (!Array.isArray(rawList) || rawList.length === 0) {
+        throw new Error('生成結果の形式が不正です。');
+      }
+
+      // Validate and deduplicate distractors
+      return rawList.map((item, idx) => {
+        const cleanCorrect = (item.correctAnswer || item.meaning || '').trim();
+        const uniqueDistractors = [];
+        const seen = new Set([normalizeWord(cleanCorrect)]);
+        for (const d of (item.distractors || [])) {
+          const cd = (d || '').trim();
+          const nd = normalizeWord(cd);
+          if (cd && !seen.has(nd)) {
+            seen.add(nd);
+            uniqueDistractors.push(cd);
+          }
+        }
+        return {
+          tempId: generateId(),
+          word: (entries[idx]?.word || item.word || '').trim(),
+          context: entries[idx]?.context || '',
+          meaning: (item.meaning || cleanCorrect).trim(),
+          pos: (item.pos || '').trim(),
+          ipa: (item.ipa || '').trim(),
+          exampleEn: (item.exampleEn || '').trim(),
+          exampleJa: (item.exampleJa || '').trim(),
+          correctAnswer: cleanCorrect,
+          distractors: uniqueDistractors,
+          memoryTip: (item.memoryTip || '').trim(),
+          excluded: false,
+          duplicateMode: 'add' // 'add' or 'skip'
+        };
+      });
+    }
+
+    async function handleGenerateWords() {
+      const rawInput = document.getElementById('reg-words-input').value;
+      const contextInput = document.getElementById('reg-context-input').value.trim();
+      const statusArea = document.getElementById('reg-status-area');
+      const btn = document.getElementById('btn-generate-ai');
+
+      const words = rawInput
+        .split(/[\n,]+/)
+        .map(w => w.trim().replace(/\s+/g, ' '))
+        .filter(w => w.length > 0);
+
+      if (words.length === 0) {
+        showToast('英単語または英熟語を入力してください。', 'error');
+        return;
+      }
+
+      // Deduplicate within current input batch
+      const uniqueBatch = [];
+      const seenBatch = new Set();
+      for (const w of words) {
+        const nw = normalizeWord(w);
+        if (!seenBatch.has(nw)) {
+          seenBatch.add(nw);
+          uniqueBatch.push({ word: w, context: words.length === 1 ? contextInput : '' });
+        }
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      statusArea.className = 'rounded-xl p-4 border border-blue-200 bg-blue-50 text-brand-blue text-sm font-bold flex items-center gap-2';
+      statusArea.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Gemini AIが ${uniqueBatch.length}件 の問題データと誤答候補を生成しています...`;
+      statusArea.classList.remove('hidden');
+      lucide.createIcons();
+
+      try {
+        const generated = await generateWordDataFromGemini(uniqueBatch);
+        // Check against existing DB words
+        const existingNorms = new Set(state.words.map(w => normalizeWord(w.word)));
+        generated.forEach(item => {
+          item.isDuplicate = existingNorms.has(normalizeWord(item.word));
+          if (item.isDuplicate && !item.context) {
+            item.duplicateMode = 'skip';
+          }
+        });
+
+        state.pendingRegItems = generated;
+        renderRegReviewList();
+        statusArea.className = 'rounded-xl p-4 border border-emerald-200 bg-emerald-50 text-brand-green text-sm font-bold flex items-center gap-2';
+        statusArea.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i> ${generated.length}件の生成が完了しました！下の確認画面で内容を確認し、一括登録してください。`;
+      } catch (err) {
+        console.error(err);
+        statusArea.className = 'rounded-xl p-4 border border-red-200 bg-red-50 text-brand-red text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        statusArea.innerHTML = `<span>生成に失敗しました（${escapeHtml(err.message)}）。入力内容は保持されています。</span>
+          <button onclick="handleGenerateWords()" class="px-4 py-1.5 rounded-lg bg-brand-red text-white text-xs font-bold shrink-0">再試行する</button>`;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        lucide.createIcons();
+      }
+    }
+
+    function renderRegReviewList() {
+      const section = document.getElementById('reg-review-section');
+      const list = document.getElementById('reg-review-list');
+      if (state.pendingRegItems.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const activeCount = state.pendingRegItems.filter(i => !i.excluded && (!i.isDuplicate || i.duplicateMode === 'add')).length;
+      document.getElementById('reg-review-count').textContent = activeCount;
+
+      list.innerHTML = state.pendingRegItems.map((item, idx) => `
+        <div class="bg-white rounded-2xl p-5 border-2 ${item.excluded ? 'border-slate-200 opacity-50' : item.isDuplicate ? 'border-amber-300' : 'border-slate-200'} shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl font-extrabold text-navy">${escapeHtml(item.word)}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(item.pos)}</span>
+              <span class="text-xs text-slate-400">${escapeHtml(item.ipa)}</span>
+              ${item.distractors.length < 6 ? `<span class="text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-brand-red">誤答${item.distractors.length}個</span>` : `<span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-brand-green">誤答${item.distractors.length}個 OK</span>`}
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="regenerateSinglePending(${idx})" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue text-xs font-bold flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 再生成
+              </button>
+              <button onclick="toggleExcludePending(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                ${item.excluded ? '登録対象に戻す' : '除外する'}
+              </button>
+            </div>
+          </div>
+
+          ${item.isDuplicate ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-amber-800">⚠️ この単語はすでに単語帳に登録されています（既存の記録はリセットされません）</span>
+              <select onchange="setDuplicateMode(${idx}, this.value)" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-white font-bold text-navy">
+                <option value="skip" ${item.duplicateMode === 'skip' ? 'selected' : ''}>スキップする</option>
+                <option value="add" ${item.duplicateMode === 'add' ? 'selected' : ''}>別の語義として追加する</option>
+              </select>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">日本語の意味（編集可）</label>
+              <input type="text" value="${escapeHtml(item.meaning)}" oninput="updatePendingMeaning(${idx}, this.value)"
+                class="w-full p-2.5 rounded-lg border border-slate-300 focus:border-brand-blue outline-none font-bold text-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">覚える際のポイント</label>
+              <div class="p-2.5 rounded-lg bg-slate-50 text-slate-700 text-xs leading-relaxed">${escapeHtml(item.memoryTip)}</div>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 space-y-1">
+            <div><strong>例文:</strong> ${escapeHtml(item.exampleEn)}</div>
+            <div><strong>和訳:</strong> ${escapeHtml(item.exampleJa)}</div>
+            <div><strong>誤答候補:</strong> ${item.distractors.map(d => escapeHtml(d)).join(' / ')}</div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updatePendingMeaning(idx, val) {
+      state.pendingRegItems[idx].meaning = val;
+      state.pendingRegItems[idx].correctAnswer = val;
+    }
+
+    function toggleExcludePending(idx) {
+      state.pendingRegItems[idx].excluded = !state.pendingRegItems[idx].excluded;
+      renderRegReviewList();
+    }
+
+    function setDuplicateMode(idx, mode) {
+      state.pendingRegItems[idx].duplicateMode = mode;
+      renderRegReviewList();
+    }
+
+    async function regenerateSinglePending(idx) {
+      const item = state.pendingRegItems[idx];
+      showToast(`「${item.word}」を再生成しています...`);
+      try {
+        const [newItem] = await generateWordDataFromGemini([{ word: item.word, context: item.context }]);
+        newItem.isDuplicate = item.isDuplicate;
+        newItem.duplicateMode = item.duplicateMode;
+        state.pendingRegItems[idx] = newItem;
+        renderRegReviewList();
+        showToast('再生成が完了しました！', 'success');
+      } catch (err) {
+        showToast('再生成に失敗しました。', 'error');
+      }
+    }
+
+    async function handleBulkRegister() {
+      const toAdd = state.pendingRegItems.filter(i => !i.excluded && (!i.isDuplicate || i.duplicateMode === 'add'));
+      if (toAdd.length === 0) {
+        showToast('登録対象の単語がありません。', 'error');
+        return;
+      }
+
+      const now = Date.now();
+      for (const item of toAdd) {
+        const record = {
+          id: generateId(),
+          word: item.word,
+          context: item.context || '',
+          meaning: item.meaning.trim(),
+          pos: item.pos,
+          ipa: item.ipa,
+          exampleEn: item.exampleEn,
+          exampleJa: item.exampleJa,
+          correctAnswer: item.meaning.trim(),
+          distractors: item.distractors,
+          memoryTip: item.memoryTip,
+          createdAt: now,
+          streak: 0,
+          mastered: false,
+          totalAttempts: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          timeoutCount: 0,
+          totalCorrectMs: 0,
+          lastStudiedAt: 0
+        };
+        await dbPut('words', record);
+        state.words.push(record);
+      }
+
+      state.pendingRegItems = [];
+      document.getElementById('reg-words-input').value = '';
+      document.getElementById('reg-context-input').value = '';
+      document.getElementById('reg-status-area').classList.add('hidden');
+      renderRegReviewList();
+      showToast(`${toAdd.length}件の単語を登録しました！`, 'success');
+      navigateTo('home');
+    }
+
+    /*************************************************************************
+     * 6. TEST SETUP & ALGORITHM
+     *************************************************************************/
+    function openTestSetup(mode = 'normal') {
+      selectTestMode(mode);
+      selectTestCount(state.quiz.maxCount || 10);
+      navigateTo('test-setup');
+    }
+
+    function selectTestMode(mode) {
+      state.quiz.mode = mode;
+      document.querySelectorAll('.mode-card').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.classList.add('border-brand-blue', 'bg-blue-50/50');
+          btn.classList.remove('border-slate-200', 'bg-white');
+        } else {
+          btn.classList.remove('border-brand-blue', 'bg-blue-50/50');
+          btn.classList.add('border-slate-200', 'bg-white');
+        }
+      });
+      updateTestSetupInfo();
+    }
+
+    function selectTestCount(count) {
+      state.quiz.maxCount = count;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        if (Number(btn.dataset.count) === count) {
+          btn.classList.add('border-brand-blue', 'bg-brand-blue', 'text-white');
+          btn.classList.remove('border-slate-200', 'bg-white', 'text-navy');
+        } else {
+          btn.classList.remove('border-brand-blue', 'bg-brand-blue', 'text-white');
+          btn.classList.add('border-slate-200', 'bg-white', 'text-navy');
+        }
+      });
+    }
+
+    function getEligibleWords(mode) {
+      if (mode === 'review') return [...state.words];
+      return state.words.filter(w => !w.mastered);
+    }
+
+    function updateTestSetupInfo() {
+      const eligible = getEligibleWords(state.quiz.mode);
+      const info = document.getElementById('test-setup-info');
+      if (eligible.length === 0) {
+        info.innerHTML = `<span class="text-brand-red font-bold">対象の単語がありません。先に単語を登録してください。</span>`;
+      } else {
+        info.innerHTML = `出題対象の単語数：<strong class="text-navy">${eligible.length}語</strong>`;
+      }
+    }
+
+    function pickNextWord() {
+      const pool = getEligibleWords(state.quiz.mode);
+      if (pool.length === 0) return null;
+
+      // Avoid repeating last 10 words if pool is big enough
+      const avoidCount = Math.min(10, Math.max(0, pool.length - 1));
+      const recentSet = new Set(state.quiz.recentWordIds.slice(-avoidCount));
+      let candidates = pool.filter(w => !recentSet.has(w.id));
+      if (candidates.length === 0) candidates = pool;
+
+      const now = Date.now();
+      const mode = state.quiz.mode;
+
+      // Compute priority score
+      const scored = candidates.map(w => {
+        const wrong = (w.wrongCount || 0) + (w.timeoutCount || 0);
+        const daysSince = w.lastStudiedAt ? (now - w.lastStudiedAt) / (1000 * 60 * 60 * 24) : 30;
+        const streakPenalty = (MASTERY_STREAK - (w.streak || 0)) * 2;
+        const unstudiedBonus = w.totalAttempts === 0 ? 15 : 0;
+
+        let score = 0;
+        if (mode === 'weak') {
+          score = wrong * 10 + streakPenalty * 2 + daysSince * 0.5;
+        } else if (mode === 'new') {
+          const daysOld = (now - (w.createdAt || now)) / (1000 * 60 * 60 * 24);
+          score = unstudiedBonus * 3 + Math.max(0, 14 - daysOld) * 2 + streakPenalty;
+        } else {
+          score = wrong * 4 + streakPenalty * 2 + daysSince * 1.2 + unstudiedBonus;
+        }
+        // Small randomness to keep order fresh
+        score += Math.random() * 5;
+        return { word: w, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      // Pick randomly from top 3 to avoid deterministic loops
+      const topN = scored.slice(0, Math.min(3, scored.length));
+      const chosen = topN[Math.floor(Math.random() * topN.length)].word;
+
+      state.quiz.recentWordIds.push(chosen.id);
+      if (state.quiz.recentWordIds.length > 20) state.quiz.recentWordIds.shift();
+      return chosen;
+    }
+
+    function startQuizSession() {
+      const eligible = getEligibleWords(state.quiz.mode);
+      if (eligible.length === 0) {
+        showToast('出題できる単語がありません。単語を登録してください。', 'error');
+        return;
+      }
+      state.quiz.currentIndex = 0;
+      state.quiz.answeredInSession = 0;
+      state.quiz.correctInSession = 0;
+      state.quiz.totalCorrectMsInSession = 0;
+      state.quiz.recentWordIds = [];
+      navigateTo('quiz');
+      showNextQuestion();
+    }
+
+    function cancelQuizTimers() {
+      if (state.quiz.timerRafId) {
+        cancelAnimationFrame(state.quiz.timerRafId);
+        state.quiz.timerRafId = null;
+      }
+      if (state.quiz.autoNextTimeoutId) {
+        clearTimeout(state.quiz.autoNextTimeoutId);
+        state.quiz.autoNextTimeoutId = null;
+      }
+    }
+
+    function renderStreakDots(streak) {
+      let html = '';
+      for (let i = 0; i < MASTERY_STREAK; i++) {
+        if (i < streak) {
+          html += `<span class="w-3.5 h-3.5 rounded-full bg-brand-green inline-block shadow-sm"></span>`;
+        } else {
+          html += `<span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 inline-block"></span>`;
+        }
+      }
+      return html;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showNextQuestion() {
+      cancelQuizTimers();
+      if (state.quiz.maxCount > 0 && state.quiz.answeredInSession >= state.quiz.maxCount) {
+        endQuizSession();
+        return;
+      }
+
+      const word = pickNextWord();
+      if (!word) {
+        endQuizSession();
+        return;
+      }
+
+      state.quiz.currentWord = word;
+      state.quiz.currentIndex++;
+      state.quiz.isAnswered = false;
+
+      // Build 4 choices: 3 random distractors + 1 correct
+      const poolDistractors = shuffleArray(word.distractors || []).slice(0, 3);
+      while (poolDistractors.length < 3) {
+        poolDistractors.push('（その他の意味）');
+      }
+      const correctText = word.correctAnswer || word.meaning;
+      const choices = shuffleArray([
+        { text: correctText, isCorrect: true },
+        ...poolDistractors.map(d => ({ text: d, isCorrect: false }))
+      ]);
+      state.quiz.choices = choices;
+      state.quiz.correctChoiceIndex = choices.findIndex(c => c.isCorrect);
+
+      // Update UI
+      document.getElementById('quiz-q-num').textContent = state.quiz.currentIndex;
+      document.getElementById('quiz-q-total').textContent = state.quiz.maxCount > 0 ? `/ ${state.quiz.maxCount}` : '（無制限）';
+      document.getElementById('quiz-streak-dots').innerHTML = renderStreakDots(word.streak || 0);
+      document.getElementById('quiz-pos-badge').textContent = word.pos || '語句';
+      document.getElementById('quiz-word-text').textContent = word.word;
+      document.getElementById('quiz-word-ipa').textContent = word.ipa || '';
+
+      const hintEl = document.getElementById('quiz-context-hint');
+      if (word.context) {
+        hintEl.innerHTML = `<span class="text-xs font-bold text-slate-400 block mb-0.5">文脈ヒント</span>${escapeHtml(word.context)}`;
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
+
+      document.getElementById('quiz-mastery-overlay').classList.add('hidden');
+      document.getElementById('quiz-feedback-area').classList.add('hidden');
+      document.getElementById('quiz-choices-area').classList.remove('hidden');
+
+      const numLabels = ['①', '②', '③', '④'];
+      const grid = document.getElementById('quiz-choices-grid');
+      grid.innerHTML = choices.map((c, idx) => `
+        <button onclick="handleAnswer(${idx})" class="quiz-choice-btn btn-touch min-h-[76px] p-4 rounded-2xl bg-white hover:bg-blue-50 border-2 border-slate-200 hover:border-brand-blue text-left flex items-center gap-3.5 shadow-sm transition-all">
+          <span class="text-xl font-extrabold text-brand-blue shrink-0">${numLabels[idx]}</span>
+          <span class="text-lg sm:text-xl font-bold text-navy leading-snug">${escapeHtml(c.text)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('btn-quiz-idk').disabled = false;
+
+      // Reset timer bar
+      const timerBar = document.getElementById('quiz-timer-bar');
+      timerBar.style.width = '100%';
+      timerBar.className = 'timer-bar h-full bg-brand-blue rounded-full';
+      document.getElementById('quiz-timer-text').textContent = '5.0秒';
+
+      // Start timer AFTER DOM paint
+      requestAnimationFrame(() => {
+        state.quiz.questionShownAt = performance.now();
+        runTimerLoop();
+      });
+    }
+
+    function runTimerLoop() {
+      if (state.quiz.isAnswered) return;
+      const elapsed = performance.now() - state.quiz.questionShownAt;
+      const remaining = Math.max(0, TIME_LIMIT_MS - elapsed);
+      const pct = (remaining / TIME_LIMIT_MS) * 100;
+
+      const timerBar = document.getElementById('quiz-timer-bar');
+      const timerText = document.getElementById('quiz-timer-text');
+      timerBar.style.width = pct + '%';
+      timerText.textContent = (remaining / 1000).toFixed(1) + '秒';
+
+      if (remaining <= 2000) {
+        timerBar.classList.remove('bg-brand-blue');
+        timerBar.classList.add('bg-brand-red');
+        timerText.classList.add('text-brand-red');
+      } else {
+        timerText.classList.remove('text-brand-red');
+      }
+
+      if (remaining <= 0) {
+        handleAnswer(-2); // -2 = timeout
+        return;
+      }
+      state.quiz.timerRafId = requestAnimationFrame(runTimerLoop);
+    }
+
+    async function handleAnswer(choiceIndex) {
+      if (state.quiz.isAnswered) return; // Prevent double tap
+      state.quiz.isAnswered = true;
+      cancelQuizTimers();
+
+      const elapsedMs = Math.min(TIME_LIMIT_MS, Math.round(performance.now() - state.quiz.questionShownAt));
+      const word = state.quiz.currentWord;
+      const isTimeout = (choiceIndex === -2);
+      const isIdk = (choiceIndex === -1);
+      const isCorrect = (!isTimeout && !isIdk && choiceIndex === state.quiz.correctChoiceIndex && elapsedMs <= TIME_LIMIT_MS);
+
+      // Disable buttons
+      document.querySelectorAll('.quiz-choice-btn').forEach(b => b.disabled = true);
+      document.getElementById('btn-quiz-idk').disabled = true;
+
+      // Update word stats
+      word.totalAttempts = (word.totalAttempts || 0) + 1;
+      word.lastStudiedAt = Date.now();
+      let justMastered = false;
+
+      if (isCorrect) {
+        word.correctCount = (word.correctCount || 0) + 1;
+        word.totalCorrectMs = (word.totalCorrectMs || 0) + elapsedMs;
+        word.streak = Math.min(MASTERY_STREAK, (word.streak || 0) + 1);
+        if (word.streak >= MASTERY_STREAK && !word.mastered) {
+          word.mastered = true;
+          justMastered = true;
+        }
+      } else {
+        if (isTimeout) {
+          word.timeoutCount = (word.timeoutCount || 0) + 1;
+        } else {
+          word.wrongCount = (word.wrongCount || 0) + 1;
+        }
+        word.streak = 0;
+        // In review mode (or any mode), wrong resets mastered to false
+        if (word.mastered) {
+          word.mastered = false;
+        }
+      }
+
+      // Persist word & log immediately
+      await dbPut('words', word);
+      const todayKey = getTodayKey();
+      const logEntry = {
+        id: generateId(),
+        wordId: word.id,
+        date: todayKey,
+        timestamp: Date.now(),
+        isCorrect,
+        isTimeout,
+        responseMs: elapsedMs,
+        mode: state.quiz.mode
+      };
+      await dbPut('logs', logEntry);
+      state.logs.push(logEntry);
+
+      if (!state.dailyStats[todayKey]) {
+        state.dailyStats[todayKey] = { answered: 0, correct: 0, totalCorrectMs: 0, masteredToday: 0 };
+      }
+      state.dailyStats[todayKey].answered++;
+      if (isCorrect) {
+        state.dailyStats[todayKey].correct++;
+        state.dailyStats[todayKey].totalCorrectMs += elapsedMs;
+      }
+      if (justMastered) {
+        state.dailyStats[todayKey].masteredToday = (state.dailyStats[todayKey].masteredToday || 0) + 1;
+      }
+      await dbPut('meta', { key: 'dailyStats', value: state.dailyStats });
+
+      // Update session stats
+      state.quiz.answeredInSession++;
+      if (isCorrect) {
+        state.quiz.correctInSession++;
+        state.quiz.totalCorrectMsInSession += elapsedMs;
+      }
+
+      // Update streak dots visually
+      document.getElementById('quiz-streak-dots').innerHTML = renderStreakDots(word.streak);
+
+      // Show Feedback
+      const feedbackEl = document.getElementById('quiz-feedback-area');
+      const choicesArea = document.getElementById('quiz-choices-area');
+      choicesArea.classList.add('hidden');
+      feedbackEl.classList.remove('hidden');
+
+      if (isCorrect) {
+        feedbackEl.className = 'rounded-2xl p-6 border-2 border-brand-green bg-emerald-50 shadow-sm space-y-2 text-center animate-pop-in';
+        feedbackEl.innerHTML = `
+          <div class="text-brand-green font-extrabold text-2xl flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-7 h-7"></i> 正解！
+          </div>
+          <div class="text-xl font-extrabold text-navy">${escapeHtml(word.meaning)}</div>
+          <div class="flex items-center justify-center gap-4 text-sm font-bold text-slate-600 pt-1">
+            <span>回答時間: ${(elapsedMs / 1000).toFixed(2)}秒</span>
+            <span>連続正解: ${word.streak}/${MASTERY_STREAK}回</span>
+          </div>
+        `;
+        lucide.createIcons();
+
+        if (justMastered) {
+          showMasteryCelebration(word.word);
+          state.quiz.autoNextTimeoutId = setTimeout(showNextQuestion, 1800);
+        } else {
+          state.quiz.autoNextTimeoutId = setTimeout(showNextQuestion, 1000);
+        }
+      } else {
+        const chosenText = isTimeout ? '時間切れ（5秒経過）' : isIdk ? 'わからない' : escapeHtml(state.quiz.choices[choiceIndex]?.text || '');
+        feedbackEl.className = 'rounded-2xl p-6 border-2 border-brand-red bg-red-50/70 shadow-sm space-y-4 animate-pop-in';
+        feedbackEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-brand-red font-extrabold text-2xl flex items-center gap-2">
+              <i data-lucide="x-circle" class="w-7 h-7"></i> ${isTimeout ? '時間切れ' : '不正解'}
+            </div>
+            <span class="px-3 py-1 rounded-full bg-red-100 text-brand-red text-xs font-bold">連続正解が 0 に戻りました</span>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-red-100 space-y-2 text-sm">
+            <div><span class="text-slate-500 font-bold">正解：</span><span class="text-lg font-extrabold text-navy">${escapeHtml(word.meaning)}</span> <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 ml-1">${escapeHtml(word.pos)}</span></div>
+            <div><span class="text-slate-500 font-bold">あなたの回答：</span><span class="text-brand-red font-bold">${chosenText}</span></div>
+            <div class="pt-2 border-t border-slate-100 space-y-1 text-slate-700">
+              <div><strong>例文:</strong> ${escapeHtml(word.exampleEn)}</div>
+              <div><strong>和訳:</strong> ${escapeHtml(word.exampleJa)}</div>
+              <div class="text-brand-blue font-medium pt-1"><strong>💡 ポイント:</strong> ${escapeHtml(word.memoryTip)}</div>
+            </div>
+          </div>
+          <button onclick="showNextQuestion()" class="btn-touch w-full py-3.5 rounded-xl bg-navy hover:bg-navy-light text-white font-extrabold text-base shadow-sm flex items-center justify-center gap-2">
+            次の問題へ <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function showMasteryCelebration(wordText) {
+      const overlay = document.getElementById('quiz-mastery-overlay');
+      const container = document.getElementById('confetti-container');
+      document.getElementById('quiz-mastery-word').textContent = wordText;
+      container.innerHTML = '';
+      const colors = ['#fbbf24', '#34d399', '#60a5fa', '#f87171', '#ffffff'];
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = (Math.random() * 100) + '%';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = (Math.random() * 0.3) + 's';
+        container.appendChild(piece);
+      }
+      overlay.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function endQuizSession() {
+      cancelQuizTimers();
+      const total = state.quiz.answeredInSession;
+      const correct = state.quiz.correctInSession;
+      document.getElementById('sum-total').textContent = total;
+      document.getElementById('sum-accuracy').textContent = total > 0 ? Math.round((correct / total) * 100) + '%' : '0%';
+      document.getElementById('sum-avg-time').textContent = correct > 0
+        ? (state.quiz.totalCorrectMsInSession / correct / 1000).toFixed(2) + '秒' : '--秒';
+      navigateTo('quiz-summary');
+    }
+
+    /*************************************************************************
+     * 7. WORDBOOK SCREEN
+     *************************************************************************/
+    function toggleHideMeanings() {
+      state.hideMeanings = !state.hideMeanings;
+      const btn = document.getElementById('wb-toggle-meaning');
+      btn.querySelector('span').textContent = state.hideMeanings ? '意味を表示する' : '意味を隠す';
+      renderWordbook();
+    }
+
+    function renderWordbook() {
+      const q = normalizeWord(document.getElementById('wb-search').value);
+      const filter = document.getElementById('wb-filter').value;
+      const sort = document.getElementById('wb-sort').value;
+
+      let list = state.words.filter(w => {
+        if (filter === 'mastered' && !w.mastered) return false;
+        if (filter === 'unmastered' && w.mastered) return false;
+        if (q) {
+          const hay = normalizeWord(w.word + ' ' + w.meaning);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'createdDesc') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (sort === 'createdAsc') return (a.createdAt || 0) - (b.createdAt || 0);
+        if (sort === 'alphaAsc') return a.word.localeCompare(b.word);
+        if (sort === 'accAsc') {
+          const accA = a.totalAttempts ? a.correctCount / a.totalAttempts : 1;
+          const accB = b.totalAttempts ? b.correctCount / b.totalAttempts : 1;
+          return accA - accB;
+        }
+        if (sort === 'timeDesc') {
+          const tA = a.correctCount ? a.totalCorrectMs / a.correctCount : 0;
+          const tB = b.correctCount ? b.totalCorrectMs / b.correctCount : 0;
+          return tB - tA;
+        }
+        return 0;
+      });
+
+      document.getElementById('wb-count-label').textContent = `${list.length}件表示（全${state.words.length}件）`;
+      const container = document.getElementById('wb-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500 font-bold">該当する単語がありません。</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(w => {
+        const acc = w.totalAttempts ? Math.round((w.correctCount / w.totalAttempts) * 100) + '%' : '--%';
+        const avgTime = w.correctCount ? (w.totalCorrectMs / w.correctCount / 1000).toFixed(2) + '秒' : '--';
+        const lastDate = w.lastStudiedAt ? new Date(w.lastStudiedAt).toLocaleDateString('ja-JP') : '未学習';
+        return `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xl font-extrabold text-navy">${escapeHtml(w.word)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(w.pos)}</span>
+                  ${w.mastered ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-brand-green">習得済み</span>` : ''}
+                </div>
+                <div class="mt-1.5 text-base font-bold ${state.hideMeanings ? 'bg-slate-200 text-transparent rounded select-none cursor-pointer' : 'text-slate-700'}" onclick="this.classList.remove('bg-slate-200','text-transparent')">
+                  ${escapeHtml(w.meaning)}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">${renderStreakDots(w.streak || 0)}</div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 text-center bg-slate-50 rounded-xl p-2.5 text-xs">
+              <div><span class="block text-slate-400">出題</span><strong class="text-navy">${w.totalAttempts || 0}回</strong></div>
+              <div><span class="block text-slate-400">正答率</span><strong class="text-navy">${acc}</strong></div>
+              <div><span class="block text-slate-400">平均時間</span><strong class="text-navy">${avgTime}</strong></div>
+              <div><span class="block text-slate-400">最終学習</span><strong class="text-navy">${lastDate}</strong></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button onclick="openEditModal('${w.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-xs font-bold flex items-center gap-1">
+                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i> 編集
+              </button>
+              <button onclick="confirmDeleteWord('${w.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brand-red text-xs font-bold flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 削除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openEditModal(id) {
+      const w = state.words.find(item => item.id === id);
+      if (!w) return;
+      document.getElementById('edit-id').value = w.id;
+      document.getElementById('edit-word').value = w.word;
+      document.getElementById('edit-meaning').value = w.meaning;
+      document.getElementById('edit-pos').value = w.pos || '';
+      document.getElementById('edit-example-en').value = w.exampleEn || '';
+      document.getElementById('edit-example-ja').value = w.exampleJa || '';
+      document.getElementById('edit-tip').value = w.memoryTip || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    async function saveEditedWord() {
+      const id = document.getElementById('edit-id').value;
+      const w = state.words.find(item => item.id === id);
+      if (!w) return;
+      w.word = document.getElementById('edit-word').value.trim();
+      w.meaning = document.getElementById('edit-meaning').value.trim();
+      w.correctAnswer = w.meaning;
+      w.pos = document.getElementById('edit-pos').value.trim();
+      w.exampleEn = document.getElementById('edit-example-en').value.trim();
+      w.exampleJa = document.getElementById('edit-example-ja').value.trim();
+      w.memoryTip = document.getElementById('edit-tip').value.trim();
+      await dbPut('words', w);
+      closeEditModal();
+      renderWordbook();
+      showToast('単語を更新しました。', 'success');
+    }
+
+    function confirmDeleteWord(id) {
+      const w = state.words.find(item => item.id === id);
+      if (!w) return;
+      showConfirm('単語の削除', `「${w.word}」を単語帳から削除してもよろしいですか？`, async (ok) => {
+        if (!ok) return;
+        await dbDelete('words', id);
+        state.words = state.words.filter(item => item.id !== id);
+        renderWordbook();
+        showToast('単語を削除しました。');
+      });
+    }
+
+    /*************************************************************************
+     * 8. ANALYTICS SCREEN (Chart.js)
+     *************************************************************************/
+    function getLastNDaysKeys(n = 14) {
+      const keys = [];
+      const today = new Date();
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      }
+      return keys;
+    }
+
+    function destroyCharts() {
+      Object.values(state.charts).forEach(c => c && c.destroy());
+      state.charts = {};
+    }
+
+    function renderAnalytics() {
+      destroyCharts();
+      const days = getLastNDaysKeys(14);
+      const labels = days.map(d => d.slice(5).replace('-', '/'));
+      const answeredData = days.map(d => state.dailyStats[d]?.answered || 0);
+      const masteredDailyData = days.map(d => state.dailyStats[d]?.masteredToday || 0);
+      const accData = days.map(d => {
+        const s = state.dailyStats[d];
+        return s && s.answered > 0 ? Math.round((s.correct / s.answered) * 100) : null;
+      });
+      const avgTimeData = days.map(d => {
+        const s = state.dailyStats[d];
+        return s && s.correct > 0 ? Number((s.totalCorrectMs / s.correct / 1000).toFixed(2)) : null;
+      });
+
+      let cum = 0;
+      const totalMasteredNow = state.words.filter(w => w.mastered).length;
+      const sumRecentMastered = masteredDailyData.reduce((a, b) => a + b, 0);
+      cum = Math.max(0, totalMasteredNow - sumRecentMastered);
+      const cumData = masteredDailyData.map(v => { cum += v; return cum; });
+
+      // 1. Daily answered & mastered
+      state.charts.daily = new Chart(document.getElementById('chart-daily'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '解答数', data: answeredData, backgroundColor: '#2563eb', borderRadius: 4 },
+            { label: '新規習得数', data: masteredDailyData, backgroundColor: '#16a34a', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 2. Accuracy & Avg Time
+      state.charts.performance = new Chart(document.getElementById('chart-performance'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: '正答率 (%)', data: accData, borderColor: '#2563eb', yAxisID: 'y', spanGaps: true, tension: 0.3 },
+            { label: '平均時間 (秒)', data: avgTimeData, borderColor: '#d97706', yAxisID: 'y1', spanGaps: true, tension: 0.3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { position: 'left', min: 0, max: 100 },
+            y1: { position: 'right', min: 0, max: 5, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      // 3. Cumulative mastered
+      state.charts.cumulative = new Chart(document.getElementById('chart-cumulative'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: '累計習得単語数',
+            data: cumData,
+            borderColor: '#16a34a',
+            backgroundColor: 'rgba(22,163,74,0.1)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 4. Streak distribution
+      const streakCounts = [0, 0, 0, 0, 0, 0];
+      state.words.forEach(w => {
+        const s = Math.min(5, Math.max(0, w.streak || 0));
+        streakCounts[s]++;
+      });
+      state.charts.streak = new Chart(document.getElementById('chart-streak-dist'), {
+        type: 'bar',
+        data: {
+          labels: ['0回', '1回', '2回', '3回', '4回', '5回(習得)'],
+          datasets: [{
+            label: '単語数',
+            data: streakCounts,
+            backgroundColor: ['#94a3b8', '#60a5fa', '#3b82f6', '#2563eb', '#1d4ed8', '#16a34a'],
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Rankings
+      const mistakes = [...state.words]
+        .filter(w => (w.wrongCount || 0) + (w.timeoutCount || 0) > 0)
+        .sort((a, b) => ((b.wrongCount || 0) + (b.timeoutCount || 0)) - ((a.wrongCount || 0) + (a.timeoutCount || 0)))
+        .slice(0, 8);
+      document.getElementById('rank-mistakes').innerHTML = mistakes.length ? mistakes.map((w, i) => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div><span class="font-extrabold text-slate-400 mr-2">${i + 1}.</span><strong class="text-navy">${escapeHtml(w.word)}</strong> <span class="text-xs text-slate-500 ml-1">${escapeHtml(w.meaning)}</span></div>
+          <span class="text-xs font-bold text-brand-red">ミス ${(w.wrongCount || 0) + (w.timeoutCount || 0)}回</span>
+        </div>
+      `).join('') : `<p class="text-slate-400 py-4 text-center">まだデータがありません</p>`;
+
+      const slowWords = [...state.words]
+        .filter(w => w.correctCount > 0)
+        .sort((a, b) => (b.totalCorrectMs / b.correctCount) - (a.totalCorrectMs / a.correctCount))
+        .slice(0, 8);
+      document.getElementById('rank-slow').innerHTML = slowWords.length ? slowWords.map((w, i) => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div><span class="font-extrabold text-slate-400 mr-2">${i + 1}.</span><strong class="text-navy">${escapeHtml(w.word)}</strong> <span class="text-xs text-slate-500 ml-1">${escapeHtml(w.meaning)}</span></div>
+          <span class="text-xs font-bold text-amber-600">${(w.totalCorrectMs / w.correctCount / 1000).toFixed(2)}秒</span>
+        </div>
+      `).join('') : `<p class="text-slate-400 py-4 text-center">まだデータがありません</p>`;
+    }
+
+    /*************************************************************************
+     * 9. SETTINGS, BACKUP (JSON), CSV EXPORT/IMPORT
+     *************************************************************************/
+    async function saveSettings() {
+      state.settings.grade = document.getElementById('set-grade').value;
+      state.settings.examDate = document.getElementById('set-exam-date').value || '2027-01-22';
+      await dbPut('meta', { key: 'settings', value: state.settings });
+      updateGradeLabels();
+      showToast('設定を保存しました。', 'success');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        dailyStats: state.dailyStats,
+        words: state.words,
+        logs: state.logs
+      };
+      downloadFile(`eiken-word-master-backup-${getTodayKey()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('JSONバックアップを出力しました。', 'success');
+    }
+
+    async function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data.words)) throw new Error('無効なバックアップ形式です。');
+
+        showConfirm('バックアップの復元', `${data.words.length}件の単語データを読み込みます。現在のデータに追加・上書きしますか？`, async (ok) => {
+          if (!ok) return;
+          for (const w of data.words) await dbPut('words', w);
+          if (Array.isArray(data.logs)) {
+            for (const l of data.logs) await dbPut('logs', l);
+          }
+          if (data.settings) await dbPut('meta', { key: 'settings', value: data.settings });
+          if (data.dailyStats) await dbPut('meta', { key: 'dailyStats', value: data.dailyStats });
+          await loadAllData();
+          renderHome();
+          showToast('バックアップから復元しました！', 'success');
+        });
+      } catch (err) {
+        showToast('復元に失敗しました: ' + err.message, 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function exportCsvWords() {
+      const header = ['word', 'meaning', 'pos', 'streak', 'mastered', 'totalAttempts', 'correctCount', 'exampleEn', 'exampleJa'];
+      const rows = state.words.map(w => header.map(k => `"${String(w[k] ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      downloadFile(`eiken-words-${getTodayKey()}.csv`, csv, 'text/csv;charset=utf-8;');
+      showToast('CSVを出力しました。', 'success');
+    }
+
+    async function importCsvWords(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map(l => l.split(',')[0].replace(/^"|"$/g, '').trim()).filter(Boolean);
+      const filtered = lines.filter(l => l.toLowerCase() !== 'word');
+      document.getElementById('reg-words-input').value = filtered.join('\n');
+      updateGeneratedPrompt();
+      event.target.value = '';
+      navigateTo('register');
+      showToast(`${filtered.length}件の英単語を読み込みました。ステップ2のプロンプトをコピーしてください。`);
+    }
+
+    function confirmResetAllData() {
+      showConfirm('全データ初期化（1/2）', 'すべての単語・学習記録・設定を削除します。本当によろしいですか？', (ok1) => {
+        if (!ok1) return;
+        showConfirm('全データ初期化（最終確認 2/2）', 'この操作は取り消せません。完全に初期化してもよろしいですか？', async (ok2) => {
+          if (!ok2) return;
+          const tx = db.transaction(['words', 'logs', 'meta'], 'readwrite');
+          tx.objectStore('words').clear();
+          tx.objectStore('logs').clear();
+          tx.objectStore('meta').clear();
+          await new Promise(resolve => { tx.oncomplete = resolve; });
+          state.words = [];
+          state.logs = [];
+          state.dailyStats = {};
+          state.settings = { grade: '2級', examDate: '2027-01-22' };
+          document.getElementById('set-grade').value = state.settings.grade;
+          document.getElementById('set-exam-date').value = state.settings.examDate;
+          updateGradeLabels();
+          showToast('全データを初期化しました。');
+          navigateTo('home');
+        });
+      });
+    }
+
+    /*************************************************************************
+     * 10. INITIALIZATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', async () => {
+      db = await openDatabase();
+      await loadAllData();
+      renderHome();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
